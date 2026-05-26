@@ -11,7 +11,6 @@ export class CheckoutController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  // Pipe aplicado só ao @Body — não ao @IdempotencyKey que tem validação própria
   checkout(
     @Body(new ZodValidationPipe(checkoutSchema)) dto: CheckoutDto,
     @IdempotencyKey() key: string,

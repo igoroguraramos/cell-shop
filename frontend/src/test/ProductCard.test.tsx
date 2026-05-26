@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { ProductCard } from '../components/ProductCard';
+import { useCartStore } from '../store/useCartStore';
 import type { Product } from '../types';
 
 const mockProduct: Product = {
@@ -12,32 +13,36 @@ const mockProduct: Product = {
   updatedAt: new Date().toISOString(),
 };
 
+beforeEach(() => {
+  useCartStore.getState().clearCart();
+});
+
 describe('ProductCard', () => {
   it('renderiza nome e preço do produto', () => {
-    render(<ProductCard product={mockProduct} isSelected={false} onSelect={vi.fn()} />);
+    render(<ProductCard product={mockProduct} />);
     expect(screen.getByText('Capinha iPhone 15')).toBeInTheDocument();
     expect(screen.getByText('R$ 34.90')).toBeInTheDocument();
   });
 
-  it('chama onSelect ao clicar no card', () => {
-    const onSelect = vi.fn();
-    render(<ProductCard product={mockProduct} isSelected={false} onSelect={onSelect} />);
-    fireEvent.click(screen.getByTestId('product-card'));
-    expect(onSelect).toHaveBeenCalledWith(mockProduct);
+  it('exibe botão de adicionar ao carrinho quando há estoque', () => {
+    render(<ProductCard product={mockProduct} />);
+    expect(screen.getByText('Adicionar ao carrinho')).toBeInTheDocument();
   });
 
-  it('não chama onSelect quando produto está esgotado', () => {
-    const onSelect = vi.fn();
+  it('adiciona produto ao carrinho ao clicar no botão', () => {
+    render(<ProductCard product={mockProduct} />);
+    fireEvent.click(screen.getByText('Adicionar ao carrinho'));
+    const { items } = useCartStore.getState();
+    expect(items).toHaveLength(1);
+    expect(items[0].product.id).toBe('prod-1');
+    expect(items[0].quantity).toBe(1);
+  });
+
+  it('não permite adicionar produto esgotado', () => {
     const outOfStock = { ...mockProduct, stock: 0 };
-    render(<ProductCard product={outOfStock} isSelected={false} onSelect={onSelect} />);
-    fireEvent.click(screen.getByTestId('product-card'));
-    expect(onSelect).not.toHaveBeenCalled();
+    render(<ProductCard product={outOfStock} />);
     expect(screen.getByText('Esgotado')).toBeInTheDocument();
-  });
-
-  it('aplica classe de seleção quando isSelected é true', () => {
-    render(<ProductCard product={mockProduct} isSelected={true} onSelect={vi.fn()} />);
-    const card = screen.getByTestId('product-card');
-    expect(card.className).toContain('border-blue-500');
+    const button = screen.getByRole('button');
+    expect(button).toBeDisabled();
   });
 });

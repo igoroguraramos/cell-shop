@@ -8,6 +8,13 @@ import { OrderNotFoundException } from '../../shared/errors/app.exceptions';
 export class OrdersService {
   constructor(@InjectRepository(Order) private readonly repo: Repository<Order>) {}
 
+  async findAll(): Promise<Order[]> {
+    return this.repo.find({
+      relations: ['product'],
+      order: { createdAt: 'DESC' },
+    });
+  }
+
   async findOne(id: string): Promise<Order> {
     const order = await this.repo.findOne({ where: { id }, relations: ['product'] });
     if (!order) throw new OrderNotFoundException(id);

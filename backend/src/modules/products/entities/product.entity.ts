@@ -15,6 +15,9 @@ export class Product {
   @Column('int')
   stock: number;
 
+  @Column({ nullable: true, type: 'varchar' })
+  imageUrl: string | null;
+
   @CreateDateColumn()
   createdAt: Date;
 

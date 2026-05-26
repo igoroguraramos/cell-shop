@@ -1,12 +1,10 @@
 import { useProducts } from '@/hooks/useProducts';
-import { useCartStore } from '@/store/useCartStore';
 import { ProductCard } from './ProductCard';
 import { LoadingSpinner } from './LoadingSpinner';
 import type { Product } from '@/types';
 
 export function ProductList() {
   const { data: products, isLoading, isError, error } = useProducts();
-  const { selectedProduct, selectProduct } = useCartStore();
 
   if (isLoading) return <LoadingSpinner text="Carregando produtos..." />;
 
@@ -23,14 +21,9 @@ export function ProductList() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {products.map((product: Product) => (
-        <ProductCard
-          key={product.id}
-          product={product}
-          isSelected={selectedProduct?.id === product.id}
-          onSelect={selectProduct}
-        />
+        <ProductCard key={product.id} product={product} />
       ))}
     </div>
   );
