@@ -1,0 +1,90 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cell-shop-backend
+    ports:
+      - '3001:3001'
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: file:/app/data/dev.db
+      REDIS_URL: redis://redis:6379
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/orders
+      PORT: 3001
+      LOG_LEVEL: info
+      FRONTEND_URL: http://localhost:3000
+    volumes:
+      - backend-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - cell-shop
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cell-shop-frontend
+    ports:
+      - '3000:3000'
+    environment:
+      VITE_API_URL: http://localhost:3001
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - cell-shop
+
+  redis:
+    image: redis:7-alpine
+    container_name: cell-shop-redis
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - cell-shop
+
+  localstack:
+    image: localstack/localstack:3
+    container_name: cell-shop-localstack
+    ports:
+      - '4566:4566'
+    environment:
+      SERVICES: sqs
+      DEFAULT_REGION: us-east-1
+      EAGER_SERVICE_LOADING: '1'
+    volumes:
+      - './localstack-init:/etc/localstack/init/ready.d'
+      - localstack-data:/var/lib/localstack
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:4566/_localstack/health']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - cell-shop
+
+networks:
+  cell-shop:
+    driver: bridge
+
+volumes:
+  backend-data:
+  localstack-data:
